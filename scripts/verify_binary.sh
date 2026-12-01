@@ -23,8 +23,8 @@ NEEDED=$(readelf -d "$BIN" 2>/dev/null | grep '(NEEDED)' || true)
 if [ -n "$NEEDED" ]; then
   echo "Dynamic dependencies:"
   echo "$NEEDED"
-  if echo "$NEEDED" | grep -qE 'libpthread|librt|libstdc\+\+|libgcc_s|libc\.so\.6|libnuma'; then
-    echo "ERROR: Non-Android desktop library dependency detected!"
+  if echo "$NEEDED" | grep -qE 'libpthread|librt|libstdc\+\+|libc\+\+_shared|libgcc_s|libc\.so\.6|libnuma'; then
+    echo "ERROR: Non-Android or unbundled runtime library dependency detected!"
     exit 1
   fi
 fi

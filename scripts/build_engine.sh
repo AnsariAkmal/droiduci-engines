@@ -18,6 +18,22 @@ CLANG_CC="$NDK_BIN/aarch64-linux-android29-clang"
 LLVM_AR="$NDK_BIN/llvm-ar"
 LLVM_STRIP="$NDK_BIN/llvm-strip"
 
+# Wrapper that guarantees -static-libstdc++ and 8 MB stack size on every link step
+# even when an upstream Makefile ignores LDFLAGS.
+WRAP_DIR=$(mktemp -d)
+trap 'rm -rf "$WRAP_DIR"' EXIT
+cat > "$WRAP_DIR/ndk-clang++" <<EOF
+#!/usr/bin/env bash
+for arg in "\$@"; do
+  if [ "\$arg" = "-c" ] || [ "\$arg" = "-E" ]; then
+    exec "$CLANG_CXX" "\$@"
+  fi
+done
+exec "$CLANG_CXX" "\$@" -static-libstdc++ -Wl,-z,stack-size=8388608
+EOF
+chmod +x "$WRAP_DIR/ndk-clang++"
+CLANG_CXX_STATIC="$WRAP_DIR/ndk-clang++"
+
 case "$TIER_ID" in
   arm64-v8a)
     CLANG_MARCH="-march=armv8-a+simd"
@@ -48,7 +64,11 @@ mkdir -p "$(dirname "$OUT_BIN")"
 case "$ENGINE_ID" in
   stockfish)
     pushd "$SRC_DIR/src" >/dev/null
-    make -j"$(nproc)" build       ARCH="$SF_ARCH"       COMP=ndk       CXX="$CLANG_CXX"       EXTRACXXFLAGS="$SF_EXTRA"
+    make -j"$(nproc)" build \
+      ARCH="$SF_ARCH" \
+      COMP=ndk \
+      CXX="$CLANG_CXX" \
+      EXTRACXXFLAGS="$SF_EXTRA"
     cp stockfish "$OUT_BIN"
     popd >/dev/null
     ;;
@@ -67,7 +87,10 @@ case "$ENGINE_ID" in
   plentychess)
     pushd "$SRC_DIR" >/dev/null
     make process-net arch=android
-    make -j"$(nproc)" _nopgo SKIP_PROCESS_NET=true       EXE="plentychess-$TIER_ID"       arch=android       CXXFLAGS_EXTRA="$CLANG_MARCH"
+    make -j"$(nproc)" _nopgo SKIP_PROCESS_NET=true \
+      EXE="plentychess-$TIER_ID" \
+      arch=android \
+      CXXFLAGS_EXTRA="$CLANG_MARCH"
     cp "plentychess-$TIER_ID" "$OUT_BIN"
     popd >/dev/null
     ;;
@@ -78,17 +101,16 @@ case "$ENGINE_ID" in
     find src -type f \( -name '*.h' -o -name '*.cpp' \) -exec sed -i -E \
       's@#include <(immintrin|nmmintrin|smmintrin|tmmintrin|pmmintrin|emmintrin|xmmintrin)\.h>@#include "sse2neon.h"@g' {} +
     sed -i -E \
-      -e "s|g\+\+|$CLANG_CXX|g" \
-      -e "s|\bgcc\b|$CLANG_CXX|g" \
+      -e "s|g\+\+|$CLANG_CXX_STATIC|g" \
+      -e "s|\bgcc\b|$CLANG_CXX_STATIC|g" \
       -e "s|-m64|$CLANG_MARCH -D__SSE__ -D__SSE2__ -D__SSE3__ -D__SSSE3__|g" \
       -e "s/-march=native/$CLANG_MARCH/g" \
       -e "s/-(msse[0-9.]*|mssse3|mpopcnt|flto-partition=one|lpthread|lrt)//g" \
       Makefile
     make -j"$(nproc)" nopgo build=ssse3 \
-      CXX="$CLANG_CXX" \
-      CC="$CLANG_CXX" \
-      EXE="obsidian-$TIER_ID" \
-      LDFLAGS="-static-libstdc++"
+      CXX="$CLANG_CXX_STATIC" \
+      CC="$CLANG_CXX_STATIC" \
+      EXE="obsidian-$TIER_ID"
     BUILT=$( [ -x "obsidian-$TIER_ID" ] && echo "obsidian-$TIER_ID" || find . -maxdepth 1 -type f -executable | head -n 1 )
     cp "$BUILT" "$OUT_BIN"
     popd >/dev/null
@@ -119,8 +141,16 @@ case "$ENGINE_ID" in
   patricia)
     pushd "$SRC_DIR/engine" >/dev/null
     MF=$( [ -f Makefile ] && echo Makefile || echo makefile )
-    sed -i -E "s/-march=native/$CLANG_MARCH/g; s/-lpthread//g; s/-lrt//g" "$MF"
-    make -j"$(nproc)"       CXX="$CLANG_CXX"       CC="$CLANG_CC"       EXE="patricia-$TIER_ID"       LDFLAGS="-static-libstdc++"
+    sed -i -E \
+      -e "s|g\+\+|$CLANG_CXX_STATIC|g" \
+      -e "s|\bgcc\b|$CLANG_CC|g" \
+      -e "s/-march=native/$CLANG_MARCH/g" \
+      -e "s/-(flto-partition=one|lpthread|lrt)//g" \
+      "$MF"
+    make -j"$(nproc)" \
+      CXX="$CLANG_CXX_STATIC" \
+      CC="$CLANG_CC" \
+      EXE="patricia-$TIER_ID"
     BUILT=$( [ -x "patricia-$TIER_ID" ] && echo "patricia-$TIER_ID" || find . -maxdepth 1 -type f -executable | head -n 1 )
     cp "$BUILT" "$OUT_BIN"
     popd >/dev/null
