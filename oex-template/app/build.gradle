@@ -20,7 +20,7 @@ android {
         applicationId pkgId
         minSdk 24
         targetSdk 34
-        versionCode (System.currentTimeMillis() / 60000L).intValue()
+        versionCode = (int) (System.currentTimeMillis() / 60000L)
         versionName "${engineVersion}-${tierId}"
 
         manifestPlaceholders = [
