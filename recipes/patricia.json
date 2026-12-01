@@ -1,0 +1,11 @@
+{
+  "id": "patricia",
+  "name": "Patricia",
+  "author": "Adam Kulju",
+  "license": "MIT",
+  "repo": "https://github.com/Adam-Kulju/Patricia.git",
+  "ref": "main",
+  "build_type": "patricia",
+  "min_ram_mb": 2048,
+  "description": "Ultra-aggressive sacrificial UCI engine (430k EAS score) with adjustable Skill Level."
+}

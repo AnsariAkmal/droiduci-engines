@@ -1,0 +1,11 @@
+{
+  "id": "obsidian",
+  "name": "Obsidian",
+  "author": "Gabriele Lombardo (gab8192)",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/gab8192/Obsidian.git",
+  "ref": "main",
+  "build_type": "obsidian",
+  "min_ram_mb": 2048,
+  "description": "Top-tier C++ UCI engine with an NNUE trained on Lc0 data; sharp tactical play."
+}

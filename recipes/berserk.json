@@ -1,0 +1,11 @@
+{
+  "id": "berserk",
+  "name": "Berserk",
+  "author": "Jay Honnold",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/jhonnold/berserk.git",
+  "ref": "main",
+  "build_type": "berserk",
+  "min_ram_mb": 2048,
+  "description": "CCC and TCEC Premier veteran written in C with a 16-king-bucket threat-input NNUE."
+}

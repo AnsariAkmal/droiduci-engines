@@ -46,13 +46,9 @@ esac
 mkdir -p "$(dirname "$OUT_BIN")"
 
 case "$ENGINE_ID" in
-stockfish)
+  stockfish)
     pushd "$SRC_DIR/src" >/dev/null
-    make -j"$(nproc)" build \
-      ARCH="$SF_ARCH" \
-      COMP=ndk \
-      CXX="$CLANG_CXX" \
-      EXTRACXXFLAGS="$SF_EXTRA"
+    make -j"$(nproc)" build       ARCH="$SF_ARCH"       COMP=ndk       CXX="$CLANG_CXX"       EXTRACXXFLAGS="$SF_EXTRA"
     cp stockfish "$OUT_BIN"
     popd >/dev/null
     ;;
@@ -68,14 +64,40 @@ stockfish)
     popd >/dev/null
     ;;
 
- plentychess)
+  plentychess)
     pushd "$SRC_DIR" >/dev/null
     make process-net arch=android
-    make -j"$(nproc)" _nopgo SKIP_PROCESS_NET=true \
-      EXE="plentychess-$TIER_ID" \
-      arch=android \
-      CXXFLAGS_EXTRA="$CLANG_MARCH"
+    make -j"$(nproc)" _nopgo SKIP_PROCESS_NET=true       EXE="plentychess-$TIER_ID"       arch=android       CXXFLAGS_EXTRA="$CLANG_MARCH"
     cp "plentychess-$TIER_ID" "$OUT_BIN"
+    popd >/dev/null
+    ;;
+
+  obsidian)
+    pushd "$SRC_DIR" >/dev/null
+    sed -i -E "s/-march=native/$CLANG_MARCH/g; s/-lpthread//g; s/-lrt//g" Makefile
+    make -j"$(nproc)" nopgo       CXX="$CLANG_CXX"       CC="$CLANG_CC"       EXE="obsidian-$TIER_ID"       LDFLAGS="-static-libstdc++"
+    BUILT=$( [ -x "obsidian-$TIER_ID" ] && echo "obsidian-$TIER_ID" || echo "Obsidian" )
+    cp "$BUILT" "$OUT_BIN"
+    popd >/dev/null
+    ;;
+
+  berserk)
+    pushd "$SRC_DIR/src" >/dev/null
+    MF=$( [ -f makefile ] && echo makefile || echo Makefile )
+    sed -i -E "s/-march=native/$CLANG_MARCH/g; s/-lpthread//g; s/-lrt//g" "$MF"
+    make -j"$(nproc)" basic       CC="$CLANG_CC"       EXE="berserk-$TIER_ID"
+    BUILT=$( [ -x "berserk-$TIER_ID" ] && echo "berserk-$TIER_ID" || echo "berserk" )
+    cp "$BUILT" "$OUT_BIN"
+    popd >/dev/null
+    ;;
+
+  patricia)
+    pushd "$SRC_DIR/engine" >/dev/null
+    MF=$( [ -f Makefile ] && echo Makefile || echo makefile )
+    sed -i -E "s/-march=native/$CLANG_MARCH/g; s/-lpthread//g; s/-lrt//g" "$MF"
+    make -j"$(nproc)"       CXX="$CLANG_CXX"       CC="$CLANG_CC"       EXE="patricia-$TIER_ID"       LDFLAGS="-static-libstdc++"
+    BUILT=$( [ -x "patricia-$TIER_ID" ] && echo "patricia-$TIER_ID" || find . -maxdepth 1 -type f -executable | head -n 1 )
+    cp "$BUILT" "$OUT_BIN"
     popd >/dev/null
     ;;
 

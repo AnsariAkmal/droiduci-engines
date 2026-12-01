@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       engine_filter:
-        description: 'Engine to build (all, stockfish, reckless, plentychess)'
+        description: 'Engine to build (all, stockfish, reckless, plentychess, obsidian, berserk, patricia)'
         required: false
         default: 'all'
         type: choice
@@ -13,6 +13,9 @@ on:
           - stockfish
           - reckless
           - plentychess
+          - obsidian
+          - berserk
+          - patricia
   schedule:
     - cron: '0 3 * * 0'
 
@@ -25,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [stockfish, reckless, plentychess]
+        engine: [stockfish, reckless, plentychess, obsidian, berserk, patricia]
         tier: [arm64-v8a, arm64-v8.2a-dotprod, arm64-v8.4a-i8mm]
 
     steps:
@@ -85,7 +88,7 @@ jobs:
         run: |
           chmod +x scripts/build_engine.sh
           ./scripts/build_engine.sh             "${{ matrix.engine }}"             "${{ matrix.tier }}"             "$GITHUB_WORKSPACE/upstream-src"             "$GITHUB_WORKSPACE/oex-template/app/src/main/jniLibs/arm64-v8a/lib${{ matrix.engine }}.so"
-      
+
       - name: Install qemu-user for ARM64 smoke test
         if: steps.filter.outputs.run == 'true'
         run: sudo apt-get update && sudo apt-get install -y qemu-user binutils file
@@ -94,11 +97,9 @@ jobs:
         if: steps.filter.outputs.run == 'true'
         run: |
           chmod +x scripts/verify_binary.sh
-          ./scripts/verify_binary.sh \
-            "$GITHUB_WORKSPACE/oex-template/app/src/main/jniLibs/arm64-v8a/lib${{ matrix.engine }}.so" \
-            "${{ matrix.engine }}"
-      
-      - name: Setup Java 17 & Gradle
+          ./scripts/verify_binary.sh             "$GITHUB_WORKSPACE/oex-template/app/src/main/jniLibs/arm64-v8a/lib${{ matrix.engine }}.so"             "${{ matrix.engine }}"
+
+      - name: Setup Java 17
         if: steps.filter.outputs.run == 'true'
         uses: actions/setup-java@v4
         with:
@@ -121,16 +122,18 @@ jobs:
         run: |
           KS_PATH="$GITHUB_WORKSPACE/oex-template/release.keystore"
           if [ -n "$KEYSTORE_B64" ]; then
+            echo "Using permanent release keystore from GitHub Secrets"
             echo "$KEYSTORE_B64" | base64 --decode > "$KS_PATH"
             echo "KEYSTORE_FILE=$KS_PATH" >> "$GITHUB_ENV"
             echo "KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
             echo "KEY_ALIAS=$K_ALIAS" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=$K_PASS" >> "$GITHUB_ENV"
           else
-            keytool -genkeypair -v               -keystore "$KS_PATH"               -alias oex-factory               -keyalg RSA -keysize 2048 -validity 10000               -storepass factory123 -keypass factory123               -dname "CN=ChessEngineFactory, OU=OEX, O=OpenSource, L=Unknown, S=Unknown, C=IN"
+            echo "Using ephemeral keystore (add KEYSTORE_BASE64 secrets before going public)"
+            keytool -genkeypair -v               -keystore "$KS_PATH"               -alias droiduci               -keyalg RSA -keysize 2048 -validity 10000               -storepass factory123 -keypass factory123               -dname "CN=DroidUCI, OU=OEX, O=OpenSource, L=Unknown, S=Unknown, C=IN"
             echo "KEYSTORE_FILE=$KS_PATH" >> "$GITHUB_ENV"
             echo "KEYSTORE_PASSWORD=factory123" >> "$GITHUB_ENV"
-            echo "KEY_ALIAS=oex-factory" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=droiduci" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=factory123" >> "$GITHUB_ENV"
           fi
 
@@ -181,4 +184,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="catalog-$(date -u +%Y%m%d-%H%M)"
-          gh release create "$TAG" all-dist/*.apk all-dist/catalog.json all-dist/SHA256SUMS.txt             --title "Android OEX Chess Engines ($TAG)"             --notes "Automated multi-tier ARM64 OEX builds for Stockfish, Reckless, and PlentyChess. All binaries are compiled from upstream GPL-3.0 sources; see catalog.json for exact commit URLs and SHA-256 checksums."             --latest
+          gh release create "$TAG" all-dist/*.apk all-dist/catalog.json all-dist/SHA256SUMS.txt             --title "DroidUCI Android OEX Chess Engines ($TAG)"             --notes "Automated 3-tier ARM64 OEX builds for Stockfish, Reckless, PlentyChess, Obsidian, Berserk, and Patricia. All binaries are compiled from upstream open-source repositories; see catalog.json for exact commit URLs and SHA-256 checksums."             --latest
