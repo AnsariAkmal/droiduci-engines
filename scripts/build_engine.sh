@@ -76,7 +76,7 @@ case "$ENGINE_ID" in
     pushd "$SRC_DIR" >/dev/null
     curl -fsSL "https://raw.githubusercontent.com/DLTcollab/sse2neon/master/sse2neon.h" -o src/sse2neon.h
     find src -type f \( -name '*.h' -o -name '*.cpp' \) -exec sed -i -E \
-      's|#include <(immintrin|nmmintrin|smmintrin|tmmintrin|pmmintrin|emmintrin|xmmintrin)\.h>|#include "sse2neon.h"|g' {} +
+      's@#include <(immintrin|nmmintrin|smmintrin|tmmintrin|pmmintrin|emmintrin|xmmintrin)\.h>@#include "sse2neon.h"@g' {} +
     sed -i -E \
       -e "s|g\+\+|$CLANG_CXX|g" \
       -e "s|\bgcc\b|$CLANG_CC|g" \
@@ -103,7 +103,7 @@ case "$ENGINE_ID" in
       "$MF"
     NET=$(grep -oE 'berserk-[a-f0-9]+\.nn' "$MF" | head -n 1 || true)
     if [ -n "$NET" ] && [ ! -f "$NET" ]; then
-      curl -fSL "https://github.com/jhonnold/berserk-networks/raw/main/$NET" -o "$NET"
+      curl -fSL "https://github.com/jhonnold/berserk-networks/releases/latest/download/$NET" -o "$NET"
     fi
     make -j"$(nproc)" all \
       ARCH=native \
