@@ -80,6 +80,7 @@ case "$ENGINE_ID" in
     sed -i -E \
       -e "s|g\+\+|$CLANG_CXX|g" \
       -e "s|\bgcc\b|$CLANG_CC|g" \
+      -e "s|-m64|$CLANG_MARCH -D__SSE__ -D__SSE2__ -D__SSE3__ -D__SSSE3__|g" \
       -e "s/-march=native/$CLANG_MARCH/g" \
       -e "s/-(msse[0-9.]*|mssse3|mpopcnt|flto-partition=one|lpthread|lrt)//g" \
       Makefile
