@@ -1,0 +1,8 @@
+upstream-src/
+dist/
+all-dist/
+oex-template/.gradle/
+oex-template/app/build/
+oex-template/app/src/main/jniLibs/
+oex-template/app/src/main/res/xml/
+oex-template/release.keystore

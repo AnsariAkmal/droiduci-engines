@@ -1,0 +1,90 @@
+plugins {
+    id 'com.android.application'
+}
+
+def engineId = project.findProperty("engineId") ?: "stockfish"
+def engineName = project.findProperty("engineName") ?: "Stockfish"
+def engineVersion = project.findProperty("engineVersion") ?: "dev"
+def engineCommit = project.findProperty("engineCommit") ?: "unknown"
+def engineLicense = project.findProperty("engineLicense") ?: "GPL-3.0"
+def sourceUrl = project.findProperty("sourceUrl") ?: "https://github.com"
+def tierId = project.findProperty("tierId") ?: "arm64-v8a"
+def pkgId = "org.chessenginehub.oex.${engineId}"
+def displayLabel = "${engineName} (${tierId})"
+
+android {
+    namespace 'org.chessenginehub.oex'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId pkgId
+        minSdk 24
+        targetSdk 34
+        versionCode (System.currentTimeMillis() / 60000L).intValue()
+        versionName "${engineVersion}-${tierId}"
+
+        manifestPlaceholders = [
+            appName: displayLabel,
+            providerAuthority: "${pkgId}.OexEngineProvider"
+        ]
+
+        resValue "string", "engine_display_name", displayLabel
+        resValue "string", "engine_version", engineVersion
+        resValue "string", "engine_commit", engineCommit
+        resValue "string", "engine_license", engineLicense
+        resValue "string", "engine_source_url", sourceUrl
+        resValue "string", "engine_tier", tierId
+
+        ndk {
+            abiFilters "arm64-v8a"
+        }
+    }
+
+    signingConfigs {
+        release {
+            def ksFile = System.getenv("KEYSTORE_FILE")
+            if (ksFile != null && !ksFile.isEmpty()) {
+                storeFile file(ksFile)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.register("generateEngineListXml") {
+    doLast {
+        def xmlDir = file("src/main/res/xml")
+        xmlDir.mkdirs()
+        new File(xmlDir, "enginelist.xml").text = """<?xml version="1.0" encoding="utf-8"?>
+<engines>
+    <engine
+        name="${displayLabel}"
+        filename="lib${engineId}.so"
+        target="arm64-v8a" />
+</engines>
+"""
+    }
+}
+
+preBuild.dependsOn("generateEngineListXml")

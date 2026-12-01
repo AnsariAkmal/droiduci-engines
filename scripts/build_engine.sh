@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ENGINE_ID="$1"
+TIER_ID="$2"
+SRC_DIR="$3"
+OUT_BIN="$4"
+
+NDK_DIR="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}}"
+if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+  NDK_DIR=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1 || true)
+fi
+NDK_BIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
+export PATH="$NDK_BIN:$PATH"
+
+CLANG_CXX="$NDK_BIN/aarch64-linux-android29-clang++"
+CLANG_CC="$NDK_BIN/aarch64-linux-android29-clang"
+LLVM_AR="$NDK_BIN/llvm-ar"
+LLVM_STRIP="$NDK_BIN/llvm-strip"
+
+case "$TIER_ID" in
+  arm64-v8a)
+    CLANG_MARCH="-march=armv8-a+simd"
+    RUST_FEATURES="+neon"
+    SF_ARCH="armv8"
+    SF_EXTRA=""
+    ;;
+  arm64-v8.2a-dotprod)
+    CLANG_MARCH="-march=armv8.2-a+simd+dotprod"
+    RUST_FEATURES="+neon,+dotprod"
+    SF_ARCH="armv8-dotprod"
+    SF_EXTRA=""
+    ;;
+  arm64-v8.4a-i8mm)
+    CLANG_MARCH="-march=armv8.4-a+simd+dotprod+i8mm"
+    RUST_FEATURES="+neon,+dotprod,+i8mm"
+    SF_ARCH="armv8-dotprod"
+    SF_EXTRA="-march=armv8.4-a+dotprod+i8mm"
+    ;;
+  *)
+    echo "Unsupported tier: $TIER_ID" >&2
+    exit 1
+    ;;
+esac
+
+mkdir -p "$(dirname "$OUT_BIN")"
+
+case "$ENGINE_ID" in
+  stockfish)
+    pushd "$SRC_DIR/src" >/dev/null
+    make -j"$(nproc)" build       ARCH="$SF_ARCH"       COMP=clang       CXX="$CLANG_CXX"       EXTRACXXFLAGS="$SF_EXTRA"       EXTRALDFLAGS="-static-libstdc++"
+    cp stockfish "$OUT_BIN"
+    popd >/dev/null
+    ;;
+
+  reckless)
+    pushd "$SRC_DIR" >/dev/null
+    export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CLANG_CC"
+    export CC_aarch64_linux_android="$CLANG_CC"
+    export AR_aarch64_linux_android="$LLVM_AR"
+    export RUSTFLAGS="-C target-feature=$RUST_FEATURES"
+    cargo build --release --target aarch64-linux-android --no-default-features
+    cp target/aarch64-linux-android/release/reckless "$OUT_BIN"
+    popd >/dev/null
+    ;;
+
+  plentychess)
+    pushd "$SRC_DIR" >/dev/null
+    make -j"$(nproc)"       EXE="plentychess-$TIER_ID"       arch=android       CXXFLAGS_EXTRA="$CLANG_MARCH"
+    cp "plentychess-$TIER_ID" "$OUT_BIN"
+    popd >/dev/null
+    ;;
+
+  *)
+    echo "Unknown engine: $ENGINE_ID" >&2
+    exit 1
+    ;;
+esac
+
+"$LLVM_STRIP" "$OUT_BIN" || true
+chmod +x "$OUT_BIN"
+ls -lh "$OUT_BIN"

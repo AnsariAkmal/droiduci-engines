@@ -1,0 +1,11 @@
+{
+  "id": "reckless",
+  "name": "Reckless",
+  "author": "Arseniy Surkov & contributors",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/codedeliveryservice/Reckless.git",
+  "ref": "main",
+  "build_type": "reckless",
+  "min_ram_mb": 2048,
+  "description": "High-performance Rust UCI chess engine with native ARMv8.2-A sdot NNUE path."
+}

@@ -1,0 +1,11 @@
+{
+  "id": "plentychess",
+  "name": "PlentyChess",
+  "author": "Yoshie2000",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/Yoshie2000/PlentyChess.git",
+  "ref": "main",
+  "build_type": "plentychess",
+  "min_ram_mb": 2048,
+  "description": "Top-rated C++17 NNUE UCI chess engine with threat-input architecture."
+}

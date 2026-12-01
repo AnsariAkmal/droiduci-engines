@@ -1,0 +1,11 @@
+{
+  "id": "stockfish",
+  "name": "Stockfish",
+  "author": "The Stockfish developers",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/official-stockfish/Stockfish.git",
+  "ref": "master",
+  "build_type": "stockfish",
+  "min_ram_mb": 2048,
+  "description": "Strongest classical alpha-beta + NNUE open-source UCI chess engine."
+}
