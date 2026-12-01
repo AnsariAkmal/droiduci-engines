@@ -64,9 +64,13 @@ case "$ENGINE_ID" in
     popd >/dev/null
     ;;
 
-  plentychess)
+ plentychess)
     pushd "$SRC_DIR" >/dev/null
-    make -j"$(nproc)"       EXE="plentychess-$TIER_ID"       arch=android       CXXFLAGS_EXTRA="$CLANG_MARCH"
+    make process-net arch=android
+    make -j"$(nproc)" _nopgo SKIP_PROCESS_NET=true \
+      EXE="plentychess-$TIER_ID" \
+      arch=android \
+      CXXFLAGS_EXTRA="$CLANG_MARCH"
     cp "plentychess-$TIER_ID" "$OUT_BIN"
     popd >/dev/null
     ;;
