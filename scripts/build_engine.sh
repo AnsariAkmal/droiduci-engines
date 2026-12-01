@@ -74,15 +74,16 @@ case "$ENGINE_ID" in
 
   obsidian)
     pushd "$SRC_DIR" >/dev/null
+    curl -fsSL "https://raw.githubusercontent.com/DLTcollab/sse2neon/master/sse2neon.h" -o src/sse2neon.h
+    find src -type f \( -name '*.h' -o -name '*.cpp' \) -exec sed -i -E \
+      's|#include <(immintrin|nmmintrin|smmintrin|tmmintrin|pmmintrin|emmintrin|xmmintrin)\.h>|#include "sse2neon.h"|g' {} +
     sed -i -E \
       -e "s|g\+\+|$CLANG_CXX|g" \
       -e "s|\bgcc\b|$CLANG_CC|g" \
       -e "s/-march=native/$CLANG_MARCH/g" \
-      -e "s/-flto-partition=one//g" \
-      -e "s/-lpthread//g" \
-      -e "s/-lrt//g" \
+      -e "s/-(msse[0-9.]*|mssse3|mpopcnt|flto-partition=one|lpthread|lrt)//g" \
       Makefile
-    make -j"$(nproc)" nopgo \
+    make -j"$(nproc)" nopgo build=ssse3 \
       CXX="$CLANG_CXX" \
       CC="$CLANG_CC" \
       EXE="obsidian-$TIER_ID" \
@@ -100,6 +101,10 @@ case "$ENGINE_ID" in
       -e "s/-march=native/$CLANG_MARCH/g" \
       -e "s/-(m64|mpopcnt|msse[0-9.]*|mssse3|mbmi[0-9]*|mfma|mavx[0-9a-z]*|flto-partition=one|lpthread|lrt)//g" \
       "$MF"
+    NET=$(grep -oE 'berserk-[a-f0-9]+\.nn' "$MF" | head -n 1 || true)
+    if [ -n "$NET" ] && [ ! -f "$NET" ]; then
+      curl -fSL "https://github.com/jhonnold/berserk-networks/raw/main/$NET" -o "$NET"
+    fi
     make -j"$(nproc)" all \
       ARCH=native \
       CC="$CLANG_CC" \
