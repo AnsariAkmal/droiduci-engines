@@ -74,9 +74,20 @@ case "$ENGINE_ID" in
 
   obsidian)
     pushd "$SRC_DIR" >/dev/null
-    sed -i -E "s/-march=native/$CLANG_MARCH/g; s/-lpthread//g; s/-lrt//g" Makefile
-    make -j"$(nproc)" nopgo       CXX="$CLANG_CXX"       CC="$CLANG_CC"       EXE="obsidian-$TIER_ID"       LDFLAGS="-static-libstdc++"
-    BUILT=$( [ -x "obsidian-$TIER_ID" ] && echo "obsidian-$TIER_ID" || echo "Obsidian" )
+    sed -i -E \
+      -e "s|\bg\+\+\b|$CLANG_CXX|g" \
+      -e "s|\bgcc\b|$CLANG_CC|g" \
+      -e "s/-march=native/$CLANG_MARCH/g" \
+      -e "s/-flto-partition=one//g" \
+      -e "s/-lpthread//g" \
+      -e "s/-lrt//g" \
+      Makefile
+    make -j"$(nproc)" nopgo \
+      CXX="$CLANG_CXX" \
+      CC="$CLANG_CC" \
+      EXE="obsidian-$TIER_ID" \
+      LDFLAGS="-static-libstdc++"
+    BUILT=$( [ -x "obsidian-$TIER_ID" ] && echo "obsidian-$TIER_ID" || find . -maxdepth 1 -type f -executable | head -n 1 )
     cp "$BUILT" "$OUT_BIN"
     popd >/dev/null
     ;;
@@ -84,8 +95,16 @@ case "$ENGINE_ID" in
   berserk)
     pushd "$SRC_DIR/src" >/dev/null
     MF=$( [ -f makefile ] && echo makefile || echo Makefile )
-    sed -i -E "s/-march=native/$CLANG_MARCH/g; s/-lpthread//g; s/-lrt//g" "$MF"
-    make -j"$(nproc)" basic       CC="$CLANG_CC"       EXE="berserk-$TIER_ID"
+    sed -i -E \
+      -e "s|\bgcc\b|$CLANG_CC|g" \
+      -e "s/-march=native/$CLANG_MARCH/g" \
+      -e "s/-flto-partition=one//g" \
+      -e "s/-lpthread//g" \
+      -e "s/-lrt//g" \
+      "$MF"
+    make -j"$(nproc)" \
+      CC="$CLANG_CC" \
+      EXE="berserk-$TIER_ID"
     BUILT=$( [ -x "berserk-$TIER_ID" ] && echo "berserk-$TIER_ID" || echo "berserk" )
     cp "$BUILT" "$OUT_BIN"
     popd >/dev/null
