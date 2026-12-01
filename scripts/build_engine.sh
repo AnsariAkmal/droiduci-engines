@@ -75,7 +75,7 @@ case "$ENGINE_ID" in
   obsidian)
     pushd "$SRC_DIR" >/dev/null
     sed -i -E \
-      -e "s|\bg\+\+\b|$CLANG_CXX|g" \
+      -e "s|g\+\+|$CLANG_CXX|g" \
       -e "s|\bgcc\b|$CLANG_CC|g" \
       -e "s/-march=native/$CLANG_MARCH/g" \
       -e "s/-flto-partition=one//g" \
@@ -98,13 +98,13 @@ case "$ENGINE_ID" in
     sed -i -E \
       -e "s|\bgcc\b|$CLANG_CC|g" \
       -e "s/-march=native/$CLANG_MARCH/g" \
-      -e "s/-flto-partition=one//g" \
-      -e "s/-lpthread//g" \
-      -e "s/-lrt//g" \
+      -e "s/-(m64|mpopcnt|msse[0-9.]*|mssse3|mbmi[0-9]*|mfma|mavx[0-9a-z]*|flto-partition=one|lpthread|lrt)//g" \
       "$MF"
-    make -j"$(nproc)" \
+    make -j"$(nproc)" all \
+      ARCH=native \
       CC="$CLANG_CC" \
-      EXE="berserk-$TIER_ID"
+      EXE="berserk-$TIER_ID" \
+      PGOFLAGS=""
     BUILT=$( [ -x "berserk-$TIER_ID" ] && echo "berserk-$TIER_ID" || echo "berserk" )
     cp "$BUILT" "$OUT_BIN"
     popd >/dev/null
