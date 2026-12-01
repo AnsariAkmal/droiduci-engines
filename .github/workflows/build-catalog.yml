@@ -85,7 +85,19 @@ jobs:
         run: |
           chmod +x scripts/build_engine.sh
           ./scripts/build_engine.sh             "${{ matrix.engine }}"             "${{ matrix.tier }}"             "$GITHUB_WORKSPACE/upstream-src"             "$GITHUB_WORKSPACE/oex-template/app/src/main/jniLibs/arm64-v8a/lib${{ matrix.engine }}.so"
+      
+      - name: Install qemu-user for ARM64 smoke test
+        if: steps.filter.outputs.run == 'true'
+        run: sudo apt-get update && sudo apt-get install -y qemu-user binutils file
 
+      - name: Verify compiled ARM64 binary
+        if: steps.filter.outputs.run == 'true'
+        run: |
+          chmod +x scripts/verify_binary.sh
+          ./scripts/verify_binary.sh \
+            "$GITHUB_WORKSPACE/oex-template/app/src/main/jniLibs/arm64-v8a/lib${{ matrix.engine }}.so" \
+            "${{ matrix.engine }}"
+      
       - name: Setup Java 17 & Gradle
         if: steps.filter.outputs.run == 'true'
         uses: actions/setup-java@v4
