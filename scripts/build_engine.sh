@@ -46,9 +46,13 @@ esac
 mkdir -p "$(dirname "$OUT_BIN")"
 
 case "$ENGINE_ID" in
-  stockfish)
+stockfish)
     pushd "$SRC_DIR/src" >/dev/null
-    make -j"$(nproc)" build       ARCH="$SF_ARCH"       COMP=clang       CXX="$CLANG_CXX"       EXTRACXXFLAGS="$SF_EXTRA"       EXTRALDFLAGS="-static-libstdc++"
+    make -j"$(nproc)" build \
+      ARCH="$SF_ARCH" \
+      COMP=ndk \
+      CXX="$CLANG_CXX" \
+      EXTRACXXFLAGS="$SF_EXTRA"
     cp stockfish "$OUT_BIN"
     popd >/dev/null
     ;;
