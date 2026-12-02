@@ -30,7 +30,7 @@ if [ -n "$NEEDED" ]; then
   fi
 fi
 
-if echo "$FILE_INFO" | grep -q "statically linked"; then
+if echo "$FILE_INFO" | grep -qE "statically linked|static-pie linked"; then
   echo "Running live qemu-aarch64 UCI smoke test..."
   OUT=$(printf "uci\nisready\nposition startpos\ngo depth 4\nquit\n" | timeout 30 qemu-aarch64 -cpu max "$BIN")
   echo "$OUT" | grep -q "uciok" || { echo "ERROR: Missing uciok"; exit 1; }
