@@ -162,21 +162,21 @@ case "$ENGINE_ID" in
   pawnocchio)
     pushd "$SRC_DIR" >/dev/null
     git submodule update --init --depth 1
-    python3 - << 'ZIGPATCH'
-from pathlib import Path
-import re
-bz = Path("build.zig")
-txt = bz.read_text(encoding="utf-8")
-txt = re.sub(
-    r'(\bb\.installArtifact\(([A-Za-z0-9_]+)\);)',
-    r'\2.pie = true;\n    \2.root_module.pic = true;\n    \1',
-    txt
-)
-bz.write_text(txt, encoding="utf-8")
-ZIGPATCH
+    sed -i 's/const IS_LINUX_LIBC = .*/const IS_LINUX_LIBC = false;/' src/ThreadPool.zig
+    NDK_SYSROOT="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+    LIBC_CONF="$WRAP_DIR/android-libc.conf"
+    cat > "$LIBC_CONF" <<EOF
+include_dir=$NDK_SYSROOT/usr/include
+sys_include_dir=$NDK_SYSROOT/usr/include/aarch64-linux-android
+crt_dir=$NDK_SYSROOT/usr/lib/aarch64-linux-android/29
+msvc_lib_dir=
+kernel32_lib_dir=
+gcc_dir=
+EOF
     zig build --release=fast \
-      -Dtarget=aarch64-linux-musl \
+      -Dtarget=aarch64-linux-android.29 \
       -Dcpu="$ZIG_CPU" \
+      --libc "$LIBC_CONF" \
       --prefix "$SRC_DIR/zig-out"
     cp "$SRC_DIR/zig-out/bin/pawnocchio" "$OUT_BIN"
     popd >/dev/null
