@@ -173,7 +173,7 @@ kernel32_lib_dir=
 gcc_dir=
 EOF
     zig build --release=fast \
-      -Dtarget=aarch64-linux-android \
+      -Dtarget=aarch64-linux-android.29 \
       -Dcpu="$ZIG_CPU" \
       --libc "$LIBC_CONF" \
       --prefix "$SRC_DIR/zig-out"
