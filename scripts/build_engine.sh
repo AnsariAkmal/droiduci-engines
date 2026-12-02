@@ -162,9 +162,20 @@ case "$ENGINE_ID" in
   pawnocchio)
     pushd "$SRC_DIR" >/dev/null
     git submodule update --init --depth 1
+    NDK_SYSROOT="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+    LIBC_CONF="$WRAP_DIR/android-libc.conf"
+    cat > "$LIBC_CONF" <<EOF
+include_dir=$NDK_SYSROOT/usr/include
+sys_include_dir=$NDK_SYSROOT/usr/include/aarch64-linux-android
+crt_dir=$NDK_SYSROOT/usr/lib/aarch64-linux-android/29
+msvc_lib_dir=
+kernel32_lib_dir=
+gcc_dir=
+EOF
     zig build --release=fast \
-      -Dtarget=aarch64-linux-musl \
+      -Dtarget=aarch64-linux-android \
       -Dcpu="$ZIG_CPU" \
+      --libc "$LIBC_CONF" \
       --prefix "$SRC_DIR/zig-out"
     cp "$SRC_DIR/zig-out/bin/pawnocchio" "$OUT_BIN"
     popd >/dev/null
