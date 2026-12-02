@@ -172,7 +172,7 @@ txt = bz.read_text(encoding="utf-8")
 txt = re.sub(r'[^\n]*addCSourceFile\([^;]*tbprobe\.c[^;]*\);\n?', '', txt, flags=re.S)
 txt = re.sub(
     r'(\bb\.installArtifact\(([A-Za-z0-9_]+)\);)',
-    r'\2.pie = true;\n    \2.root_module.pic = true;\n    \1',
+    r'\2.linkage = .dynamic;\n    \2.pie = true;\n    \2.root_module.pic = true;\n    \1',
     txt
 )
 bz.write_text(txt, encoding="utf-8")
@@ -191,6 +191,7 @@ EOF
       -Dtarget=aarch64-linux-android.29 \
       -Dcpu="$ZIG_CPU" \
       --libc "$LIBC_CONF" \
+      --search-prefix "$NDK_SYSROOT/usr/lib/aarch64-linux-android/29" \
       --prefix "$SRC_DIR/zig-out"
     cp "$SRC_DIR/zig-out/bin/pawnocchio" "$OUT_BIN"
     popd >/dev/null
