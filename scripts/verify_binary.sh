@@ -11,6 +11,7 @@ FILE_INFO=$(file "$BIN")
 echo "$FILE_INFO"
 echo "$FILE_INFO" | grep -q "ELF 64-bit" || { echo "ERROR: Not 64-bit ELF"; exit 1; }
 echo "$FILE_INFO" | grep -q "ARM aarch64" || { echo "ERROR: Not ARM aarch64"; exit 1; }
+readelf -h "$BIN" | grep -q "Type:.*DYN" || { echo "ERROR: Not a PIE (ET_DYN) executable — Android requires PIE"; exit 1; }
 
 SIZE=$(stat -c%s "$BIN")
 echo "Binary size: $SIZE bytes"
