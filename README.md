@@ -2,7 +2,7 @@
 
 Automated GitHub Actions build factory that cross-compiles top-rated open-source UCI chess engines into **architecture-optimized Android Open Exchange (OEX) APKs** across three 64-bit ARM (`arm64-v8a`) CPU tiers — complete with automated ELF/QEMU verification, SHA-256 checksums, and a live `catalog.json` feed.
 
-## Included Engines (6 Engines × 3 ARM64 Tiers = 18 APKs)
+## Included Engines (7 Engines × 3 ARM64 Tiers = 21 APKs)
 
 Every engine is compiled from its official upstream open-source repository with its NNUE neural network embedded inside the binary (no manual network download needed):
 
@@ -14,6 +14,7 @@ Every engine is compiled from its official upstream open-source repository with 
 | **Obsidian** | CCC Semifinalist; NNUE trained on Lc0 data, sharp play | C++ | 128-bit SSSE3 → NEON via `sse2neon` | GPL-3.0 | [gab8192/Obsidian](https://github.com/gab8192/Obsidian) |
 | **Berserk** | CCC & TCEC Premier veteran; balanced, resilient play | C | Native NEON | GPL-3.0 | [jhonnold/berserk](https://github.com/jhonnold/berserk) |
 | **Patricia** | Ultra-aggressive sacrificial engine (430k EAS) with Skill Levels | C++ | Native NEON | MIT | [Adam-Kulju/Patricia](https://github.com/Adam-Kulju/Patricia) |
+| **Pawnocchio** | Top-5 Zig engine; NNUE trained on zero-knowledge self-play + Vine MCTS | Zig | Native NEON (`ARMv8.2-A` / `i8mm`) | GPL-3.0 | [JonathanHallstrom/pawnocchio](https://github.com/JonathanHallstrom/pawnocchio) |
 
 ## Which ARM64 Tier Should You Download?
 
@@ -56,8 +57,8 @@ Each engine entry includes its version, upstream commit SHA, license, exact comm
 
 ## Build & Verification Architecture
 
-1. **Cross-Compilation (`scripts/build_engine.sh`):** Builds all 6 engines × 3 ARM64 tiers on `ubuntu-24.04` runners using Android NDK Clang (`aarch64-linux-android29-clang++` / `clang`) and Rust (`aarch64-linux-android`).
-2. **Automated Verification Gate (`scripts/verify_binary.sh`):** Validates 64-bit ARM aarch64 ELF headers, checks minimum binary size (confirming embedded NNUE), blocks desktop library leaks (`libpthread`, `librt`, `libstdc++`, `libnuma`), and runs a live `qemu-aarch64 -cpu max` UCI depth-4 search test on statically linked binaries.
+1. **Cross-Compilation (`scripts/build_engine.sh`):** Builds all 7 engines × 3 ARM64 tiers on `ubuntu-24.04` runners using Android NDK Clang (`aarch64-linux-android29-clang++` / `clang`), Rust (`aarch64-linux-android`), and Zig 0.16 (`aarch64-linux-android.29`).
+2. **Automated Verification Gate (`scripts/verify_binary.sh`):** Validates 64-bit ARM aarch64 PIE (`ET_DYN`) ELF headers, checks minimum binary size (confirming embedded NNUE), blocks desktop library leaks (`libpthread`, `librt`, `libstdc++`, `libnuma`), and runs a live `qemu-aarch64 -cpu max` UCI depth-4 search test on statically linked binaries.
 3. **Parameterized OEX Wrapper (`oex-template/`):** Wraps each binary into a signed Android OEX APK (`extractNativeLibs="true"`, `useLegacyPackaging = true`, generated `enginelist.xml`, and in-app license/source attribution screen).
 4. **Release Publishing (`scripts/generate_catalog.py`):** Generates `catalog.json` + `SHA256SUMS.txt` and publishes all APKs to GitHub Releases.
 

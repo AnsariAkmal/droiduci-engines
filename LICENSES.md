@@ -14,6 +14,7 @@ In accordance with GPL-3.0 and MIT redistribution requirements, every APK displa
 | **Obsidian** | Gabriele Lombardo (`gab8192`) & contributors | GNU GPL v3.0 | [https://github.com/gab8192/Obsidian](https://github.com/gab8192/Obsidian) |
 | **Berserk** | Jay Honnold & contributors | GNU GPL v3.0 | [https://github.com/jhonnold/berserk](https://github.com/jhonnold/berserk) |
 | **Patricia** | Adam Kulju | MIT License | [https://github.com/Adam-Kulju/Patricia](https://github.com/Adam-Kulju/Patricia) |
+| **Pawnocchio** | Jonathan Hallström | GNU GPL v3.0 (assets: CC-BY-ND 4.0) | [https://github.com/JonathanHallstrom/pawnocchio](https://github.com/JonathanHallstrom/pawnocchio) |
 
 ## Build-Time Translation & Support Components
 

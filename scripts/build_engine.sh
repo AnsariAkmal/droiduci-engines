@@ -40,18 +40,21 @@ case "$TIER_ID" in
     RUST_FEATURES="+neon"
     SF_ARCH="armv8"
     SF_EXTRA=""
+    ZIG_CPU="generic+neon"
     ;;
   arm64-v8.2a-dotprod)
     CLANG_MARCH="-march=armv8.2-a+simd+dotprod"
     RUST_FEATURES="+neon,+dotprod"
     SF_ARCH="armv8-dotprod"
     SF_EXTRA=""
+    ZIG_CPU="generic+v8_2a+dotprod"
     ;;
   arm64-v8.4a-i8mm)
     CLANG_MARCH="-march=armv8.4-a+simd+dotprod+i8mm"
     RUST_FEATURES="+neon,+dotprod,+i8mm"
     SF_ARCH="armv8-dotprod"
     SF_EXTRA="-march=armv8.4-a+dotprod+i8mm"
+    ZIG_CPU="generic+v8_4a+dotprod+i8mm"
     ;;
   *)
     echo "Unsupported tier: $TIER_ID" >&2
@@ -153,6 +156,44 @@ case "$ENGINE_ID" in
       EXE="patricia-$TIER_ID"
     BUILT=$( [ -x "patricia-$TIER_ID" ] && echo "patricia-$TIER_ID" || find . -maxdepth 1 -type f -executable | head -n 1 )
     cp "$BUILT" "$OUT_BIN"
+    popd >/dev/null
+    ;;
+
+  pawnocchio)
+    pushd "$SRC_DIR" >/dev/null
+    git submodule update --init --depth 1
+    sed -i 's/const IS_LINUX_LIBC = .*/const IS_LINUX_LIBC = false;/' src/ThreadPool.zig
+    sed -i 's/const USE_TBS = .*/const USE_TBS = false;/' src/pyrrhic.zig
+    python3 - << 'ZIGPATCH'
+from pathlib import Path
+import re
+bz = Path("build.zig")
+txt = bz.read_text(encoding="utf-8")
+txt = re.sub(r'[^\n]*addCSourceFile\([^;]*tbprobe\.c[^;]*\);\n?', '', txt, flags=re.S)
+txt = re.sub(
+    r'(\bb\.installArtifact\(([A-Za-z0-9_]+)\);)',
+    r'\2.linkage = .dynamic;\n    \2.pie = true;\n    \2.root_module.pic = true;\n    \1',
+    txt
+)
+bz.write_text(txt, encoding="utf-8")
+ZIGPATCH
+    NDK_SYSROOT="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+    LIBC_CONF="$WRAP_DIR/android-libc.conf"
+    cat > "$LIBC_CONF" <<EOF
+include_dir=$NDK_SYSROOT/usr/include
+sys_include_dir=$NDK_SYSROOT/usr/include/aarch64-linux-android
+crt_dir=$NDK_SYSROOT/usr/lib/aarch64-linux-android/29
+msvc_lib_dir=
+kernel32_lib_dir=
+gcc_dir=
+EOF
+    zig build --release=fast \
+      -Dtarget=aarch64-linux-android.29 \
+      -Dcpu="$ZIG_CPU" \
+      --libc "$LIBC_CONF" \
+      --search-prefix "$NDK_SYSROOT/usr/lib/aarch64-linux-android/29" \
+      --prefix "$SRC_DIR/zig-out"
+    cp "$SRC_DIR/zig-out/bin/pawnocchio" "$OUT_BIN"
     popd >/dev/null
     ;;
 

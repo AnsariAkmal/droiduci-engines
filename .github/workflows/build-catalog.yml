@@ -16,6 +16,7 @@ on:
           - obsidian
           - berserk
           - patricia
+          - pawnocchio
   schedule:
     - cron: '0 3 * * 0'
 
@@ -28,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [stockfish, reckless, plentychess, obsidian, berserk, patricia]
+        engine: [stockfish, reckless, plentychess, obsidian, berserk, patricia, pawnocchio]
         tier: [arm64-v8a, arm64-v8.2a-dotprod, arm64-v8.4a-i8mm]
 
     steps:
@@ -51,6 +52,13 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+
+      - name: Setup Zig (for Zig engines)
+        if: steps.filter.outputs.run == 'true' && matrix.engine == 'pawnocchio'
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+          cache-key: ${{ matrix.engine }}-${{ matrix.tier }}
 
       - name: Ensure Android NDK is available
         if: steps.filter.outputs.run == 'true'
