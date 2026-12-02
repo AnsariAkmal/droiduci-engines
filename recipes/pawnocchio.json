@@ -1,0 +1,11 @@
+{
+  "id": "pawnocchio",
+  "name": "Pawnocchio",
+  "author": "Jonathan Hallström",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/JonathanHallstrom/pawnocchio.git",
+  "ref": "main",
+  "build_type": "pawnocchio",
+  "min_ram_mb": 2048,
+  "description": "Top-5 Zig UCI chess engine with dedicated NEON NNUE trained on self-play and Vine MCTS games."
+}
