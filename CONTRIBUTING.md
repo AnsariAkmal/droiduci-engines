@@ -39,6 +39,8 @@ Add a new case inside `case "$ENGINE_ID" in` using the provided tier variables (
 * **Link C++ statically against NDK `libc++`:** Use `-static-libstdc++` (never `-lstdc++`).
 * **For Rust engines:** Export `CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CLANG_CC"`, `CC_aarch64_linux_android="$CLANG_CC"`, `AR_aarch64_linux_android="$LLVM_AR"`, and `RUSTFLAGS="-C target-feature=$RUST_FEATURES"`, and include the engine ID in the `Setup Rust` step condition in `.github/workflows/build-catalog.yml`.
 
+* **For Zig engines:** Target `aarch64-linux-android.29` with dynamic Bionic linkage (`exe.linkage = .dynamic`, `exe.pie = true`, `exe.root_module.pic = true`), pass `--libc` + `--search-prefix` pointing to the Android NDK sysroot, and disable optional `@cImport` hooks if NDK r30's `sys/cdefs.h` rejects unversioned C translation.
+
 ### 3. Register the Engine in `.github/workflows/build-catalog.yml`
 Add `<engine-id>` to:
 * `on.workflow_dispatch.inputs.engine_filter.options`
