@@ -18,13 +18,33 @@ on:
           - patricia
           - pawnocchio
   schedule:
+    # GitHub Actions cron has no native biweekly syntax; check-schedule gates to every 2 weeks.
     - cron: '0 3 * * 0'
 
 permissions:
   contents: write
 
 jobs:
+  check-schedule:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.biweekly.outputs.run }}
+    steps:
+      - name: Check biweekly schedule
+        id: biweekly
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif [ $(( $(date -u +%s) / 604800 % 2 )) -eq 0 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping off-week scheduled run"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: check-schedule
+    if: needs.check-schedule.outputs.run == 'true'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
